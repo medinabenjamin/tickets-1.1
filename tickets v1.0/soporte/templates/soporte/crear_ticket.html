@@ -1,0 +1,13 @@
+{% extends 'soporte/base.html' %}
+
+{% block title %}Crear Ticket{% endblock %}
+
+{% block content %}
+    <h1>Crear Nuevo Ticket</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary">Cancelar</a>
+    </form>
+{% endblock %}
