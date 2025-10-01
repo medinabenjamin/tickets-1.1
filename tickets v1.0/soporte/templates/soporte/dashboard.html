@@ -1,0 +1,207 @@
+{% extends 'soporte/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+    <div class="container mt-5">
+        <h1 class="mb-4">Dashboard</h1>
+
+        <div class="row">
+            <div class="col-md-3 mb-4">
+                <div class="card bg-info text-white shadow">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-uppercase mb-1">Total de Tickets</div>
+                                <div class="h5 mb-0 font-weight-bold">{{ total_tickets }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-4">
+                <div class="card bg-danger text-white shadow">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-uppercase mb-1">Tickets Abiertos</div>
+                                <div class="h5 mb-0 font-weight-bold">{{ tickets_abiertos }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-4">
+                <div class="card bg-warning text-white shadow">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-uppercase mb-1">Tickets en Progreso</div>
+                                <div class="h5 mb-0 font-weight-bold">{{ tickets_en_progreso }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-4">
+                <div class="card bg-success text-white shadow">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-uppercase mb-1">Tickets Cerrados</div>
+                                <div class="h5 mb-0 font-weight-bold">{{ tickets_cerrados }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Tickets por Estado</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="chart-estado"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Tickets por Prioridad</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="chart-prioridad"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Tickets Recientes</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Título</th>
+                                        <th>Solicitante</th>
+                                        <th>Estado</th>
+                                        <th>Prioridad</th>
+                                        <th>Fecha</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for ticket in tickets_recientes %}
+                                    <tr>
+                                        <td><a href="{% url 'detalle_ticket' ticket.id %}">{{ ticket.titulo }}</a></td>
+                                        <td>{{ ticket.solicitante.username }}</td>
+                                        <td>{{ ticket.get_estado_display }}</td>
+                                        <td>{{ ticket.get_prioridad_display }}</td>
+                                        <td>{{ ticket.fecha_creacion|date:"d M Y" }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="5">No hay tickets recientes.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    {{ tickets_por_estado|json_script:"tickets-estado-data" }}
+    {{ tickets_por_prioridad|json_script:"tickets-prioridad-data" }}
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Accede a los datos usando el ID de la etiqueta de plantilla
+            const ticketsPorEstadoData = JSON.parse(document.getElementById('tickets-estado-data').textContent);
+            const ticketsPorPrioridadData = JSON.parse(document.getElementById('tickets-prioridad-data').textContent);
+
+            // Prepara los datos para los gráficos
+            const estadosLabels = ticketsPorEstadoData.map(item => item.estado);
+            const estadosTotals = ticketsPorEstadoData.map(item => item.total);
+
+            const prioridadesLabels = ticketsPorPrioridadData.map(item => item.prioridad);
+            const prioridadesTotals = ticketsPorPrioridadData.map(item => item.total);
+            
+            // Asigna colores dinámicamente
+            const backgroundColors = ['#4e73df', '#1cc88a', '#36b9cc', '#e74a3b'];
+            
+            // Gráfico de Barras: Tickets por Estado
+            new Chart(
+                document.getElementById('chart-estado'),
+                {
+                    type: 'bar',
+                    data: {
+                        labels: estadosLabels,
+                        datasets: [{
+                            label: 'Cantidad de Tickets',
+                            data: estadosTotals,
+                            backgroundColor: backgroundColors.slice(0, estadosTotals.length),
+                            borderColor: backgroundColors.slice(0, estadosTotals.length),
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                }
+            );
+
+            // Gráfico de Pie (o pastel): Tickets por Prioridad
+            new Chart(
+                document.getElementById('chart-prioridad'),
+                {
+                    type: 'pie',
+                    data: {
+                        labels: prioridadesLabels,
+                        datasets: [{
+                            label: 'Tickets por Prioridad',
+                            data: prioridadesTotals,
+                            backgroundColor: backgroundColors.slice(0, prioridadesTotals.length),
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': ' + context.formattedValue;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+        });
+    </script>
+{% endblock %}
